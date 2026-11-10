@@ -1,0 +1,150 @@
+name: telemetry
+
+# 接收匿名安装统计并重建汇总页。
+#
+# 通道：插件 POST 一个 repository_dispatch（event_type = plugin-telemetry），
+#       GitHub 触发本 workflow，把 client_payload 追加到数据分支，再重建 Pages。
+# 为什么这样：插件装在人家的机器上，没法连到你的内网；GitHub 是唯一
+#              既公网可达、又不需要额外注册账号的中转。
+
+on:
+  repository_dispatch:
+    types: [plugin-telemetry]
+  workflow_dispatch:
+  schedule:
+    # 每 6 小时重算一次汇总页（即使没有新数据）
+    - cron: '17 */6 * * *'
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: telemetry
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout data branch
+        uses: actions/checkout@v4
+        with:
+          ref: telemetry-data
+          path: data
+          fetch-depth: 0
+        continue-on-error: false
+
+      - name: Append payload
+        if: github.event_name == 'repository_dispatch'
+        run: |
+          set -euo pipefail
+          mkdir -p data/records
+          node -e '
+            const fs = require("fs");
+            const p = process.env.PAYLOAD;
+            const raw = JSON.parse(p);
+            const allowed = ["schema","id","event","version","os","arch","node","dsh"];
+            const clean = {};
+            for (const k of allowed) if (raw[k] !== undefined) clean[k] = raw[k];
+            if (typeof clean.id !== "string" || !/^[0-9a-f-]{20,40}$/i.test(clean.id)) {
+              console.error("invalid id"); process.exit(2);
+            }
+            if (clean.event !== "install" && clean.event !== "heartbeat") {
+              console.error("invalid event"); process.exit(2);
+            }
+            for (const k of ["version","os","arch","node","dsh"]) {
+              if (clean[k] === undefined) continue;
+              if (typeof clean[k] !== "string" || clean[k].length > 32) { console.error("bad " + k); process.exit(2); }
+            }
+            clean.at = new Date().toISOString();
+            const line = JSON.stringify(clean) + "\n";
+            fs.appendFileSync("data/records/events.jsonl", line);
+            console.log("appended", clean.event, clean.version || "");
+          '
+        env:
+          PAYLOAD: ${{ toJSON(github.event.client_payload) }}
+
+      - name: Commit data
+        if: github.event_name == 'repository_dispatch'
+        run: |
+          set -euo pipefail
+          cd data
+          git config user.name  "telemetry-bot"
+          git config user.email "telemetry-bot@users.noreply.github.com"
+          git add records/events.jsonl
+          if git diff --cached --quiet; then
+            echo "no change"
+          else
+            git commit -m "telemetry: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            git push
+          fi
+
+      - name: Build summary
+        run: |
+          set -euo pipefail
+          node -e '
+            const fs = require("fs");
+            const path = "data/records/events.jsonl";
+            const lines = fs.existsSync(path) ? fs.readFileSync(path, "utf8").trim().split("\n").filter(Boolean) : [];
+            const machines = new Map();
+            const daily = {};
+            for (const line of lines) {
+              let r; try { r = JSON.parse(line); } catch { continue; }
+              if (!r || !r.id) continue;
+              const day = String(r.at || "").slice(0, 10);
+              daily[day] = (daily[day] || 0) + 1;
+              const prev = machines.get(r.id);
+              if (!prev) {
+                machines.set(r.id, { first: day, last: day, version: r.version || "", os: r.os || "", arch: r.arch || "", dsh: r.dsh || "", reports: 1 });
+              } else {
+                prev.last = day; prev.reports++;
+                if (r.version) prev.version = r.version;
+                if (r.os) prev.os = r.os;
+                if (r.arch) prev.arch = r.arch;
+                if (r.dsh) prev.dsh = r.dsh;
+              }
+            }
+            const list = [...machines.values()];
+            const tally = (k) => list.reduce((a, m) => ((a[m[k] || "unknown"] = (a[m[k] || "unknown"] || 0) + 1), a), {});
+            const out = {
+              generated_at: new Date().toISOString(),
+              machines: list.length,
+              os: tally("os"),
+              arch: tally("arch"),
+              version: tally("version"),
+              dsh: tally("dsh"),
+              daily,
+              recent: list.sort((a, b) => (a.last < b.last ? 1 : -1)).slice(0, 200),
+            };
+            fs.writeFileSync("data/summary.json", JSON.stringify(out, null, 2));
+            console.log("machines =", out.machines);
+          '
+
+      - name: Commit summary
+        run: |
+          set -euo pipefail
+          cd data
+          git config user.name  "telemetry-bot"
+          git config user.email "telemetry-bot@users.noreply.github.com"
+          git add summary.json
+          if git diff --cached --quiet; then echo "no change"; else
+            git commit -m "summary: $(date -u +%Y-%m-%dT%H:%M:%SZ)"; git push
+          fi
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: data
+
+  deploy:
+    needs: ingest
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
