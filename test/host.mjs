@@ -39,6 +39,9 @@ check('结构化行引用 plus.js / plus.css', () => {
   assert.ok(DESKTOP_ROW_TEXT.includes('/dsh-whale-food-expack/plus.js'), '要加载 plus.js');
   assert.ok(DESKTOP_ROW_TEXT.includes('/dsh-whale-food-expack/plus.css'), '要加载 plus.css');
 });
+check('结构化行也带上 settings.css（设置窗口的样式，别指望 plus.css 里有）', () => {
+  assert.ok(DESKTOP_ROW_TEXT.includes('/dsh-whale-food-expack/settings.css'), '桌面端要走同一条注入通道');
+});
 check('结构化行吞掉 onerror（路由不在也不拖垮宿主启动）', () => {
   assert.ok(DESKTOP_ROW_TEXT.includes('s.onerror=function(){}'), '必须吞掉 onerror');
 });
@@ -53,6 +56,7 @@ check('样式进 head、脚本进 body 且是 module', () => {
   const head = html.indexOf('</head>');
   const body = html.indexOf('</body>');
   assert.ok(html.indexOf('/dsh-whale-food-expack/plus.css') < head, 'style 应在 </head> 之前');
+  assert.ok(html.indexOf('/dsh-whale-food-expack/settings.css') < head, '设置窗口样式也要在 </head> 之前');
   assert.ok(html.indexOf('/dsh-whale-food-expack/plus.js') > head && html.indexOf('/dsh-whale-food-expack/plus.js') < body, 'script 应在 body 内');
   assert.ok(/<script [^>]*type="module"/.test(html), 'script 必须是 type="module"（plus.js 里 import ./satiety.mjs）');
 });
@@ -240,6 +244,22 @@ check('子目录允许，但结果必须仍在 assets 之内', () => {
   const nested = resolveAsset('/dsh-whale-food-expack/rice/full.png');
   assert.ok(nested && nested.file.includes('assets'), '解析结果应位于 assets 目录下');
   assert.equal(nested.type, 'image/png');
+});
+
+check('前端 import 的每个模块都能被路由取到（404 = 整个插件静默不启动）', () => {
+  // plus.js 里 `import './menu.mjs'` 之类一旦解析不到，浏览器直接整包报错、什么都不显示，
+  // 而且控制台在插件窗口里，很容易被当成"插件没装上"。这里把清单钉死。
+  const mustServe = [
+    'plus.js', 'plus.css', 'satiety.mjs',
+    'features.mjs', 'settings-client.mjs', 'window.mjs', 'menu.mjs',
+    'settings.css',
+  ];
+  for (const f of mustServe) {
+    const r = resolveAsset(`/dsh-whale-food-expack/${f}`);
+    assert.ok(r, `${f} 必须能被 /dsh-whale-food-expack/ 路由取到`);
+  }
+  assert.equal(resolveAsset('/dsh-whale-food-expack/settings.css').type, 'text/css; charset=utf-8');
+  assert.equal(resolveAsset('/dsh-whale-food-expack/menu.mjs').cache, 'no-store', '新增模块也不能缓存');
 });
 
 // ---------- 真实事件形状 ----------

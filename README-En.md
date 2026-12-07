@@ -42,6 +42,31 @@ Feeding rice, typing, and tool calls — all at once:
 | ③ | **Satiety system** | **−1%/min** while idle; **while working, consumption follows token usage** (3,000 tokens = −1%, tuned to match real work pace); one bowl of rice = **+5%**. At **≤50%** it complains about being hungry every 30 seconds, in 5 increasingly miserable tiers. The value is shown live in a **small bubble in the top-right corner**: deep blue = fine, orange = hungry, red = starving |
 | ④ | **Typing reaction** | While the agent works the whale **types** with **both hands showing**; every tool call pops a toast with the tool name (`🛠 read`); failures turn red and shake (`💥 pwsh failed`); a `🔧 Starting!` toast on start, and on finish `✨ All done~ 12.3K tokens this round · satiety -8.0%` plus a stretch |
 
+## Per-feature switches (v1.8.0)
+
+**Right-click the whale → the first row, "🐟 Add-on · Settings…"**. The small card that opens has 11 independent switches; **each one applies instantly, no page reload**.
+
+| Group | Switch | When off |
+|---|---|---|
+| **Reactions** | Keyboard + hands | No typing animation while the agent works (feeding and tool toasts still work) |
+| | Tool name toast | No more `🛠 read` toasts |
+| | Failure shake | No shake/toast when a tool fails |
+| | Task start/finish lines | No "🔧 Starting!" / "✨ Done — 12.3K tokens", no stretch at the end |
+| **Feeding** | Bowl & feeding | The rice bowl disappears entirely |
+| | Feeding lines | No line after eating (satiety still rises) |
+| | Satiety bubble | The percentage bubble in the corner is hidden |
+| | Satiety drain while working | Working no longer costs satiety per token (idle drain stays) |
+| | Hunger lines | No "I'm hungry" below 50% (**requires** the working-drain switch) |
+| **Advanced** | Skin compatibility | Stops taking over z-index/fullscreen for the macOS skin (only needed if that skin is installed) |
+| | Anonymous install ping | Not even the heartbeat is sent |
+
+Dependencies are enforced: **feeding lines need the bowl**, **hunger lines need the working-drain switch**. A blocked row is greyed out and says "turn on «X» first".
+
+Settings live in **`~/.dsh/dsh-whale-food-expack/settings.json`** (missing file = everything on).
+They deliberately do not use localStorage: the desktop app picks a new port every launch and localStorage is origin-scoped, so switches would reset.
+
+> The "Reposition" button in the card is the old **Ctrl+Alt+M** calibration.
+
 ## Installation
 
 **Prerequisite**: install the upstream widget first — "**DSH Little Whale balance widget**" in the plugin marketplace (package `dsh-whale-widget`, version **≥ 0.3.0**).
@@ -85,7 +110,7 @@ dsh plugin --profile web remove dsh-whale-food-expack
 - `hunger-lines.json` — 5 tiers of hunger lines (tier 1 is the mildest); consecutive lines never repeat
 - `feed-lines.json` — feeding lines, split into four tiers by the satiety **before** eating: `starving`(≤20%) / `hungry`(≤50%) / `normal` / `full`(≥80%)
 
-**Data & privacy** — everything stays in your own browser; **this plugin sends no data to any server**:
+**Data & privacy** — functional state stays on your own machine (browser localStorage + `~/.dsh/dsh-whale-food-expack/settings.json`); **no chats, files or paths are collected**:
 
 | localStorage key | What it stores | How to reset |
 |---|---|---|
@@ -94,10 +119,17 @@ dsh plugin --profile web remove dsh-whale-food-expack
 | `dshwv-rice-empty` | Whether the bowl is empty or full | Delete (restores a full bowl) |
 | `dshwp-cal` | Your adjusted positions | Delete (restores defaults) |
 | `dshwp-mouth` | Shorthand override for the mouth only: `'left,top,width,height'` | Delete |
+| `dshwp-win` | Where you dragged the settings card | Delete (back to bottom-right) |
 
 > Time while the page is closed is caught up at the **idle rate** (there's no way to know whether the agent
 > was working while offline, so it takes the conservative value). To skip that, remove the `decay` call
 > inside `loadSatiety()` in `assets/plus.js`.
+
+**The one outbound request: an anonymous install ping (on by default, one switch to turn off).**
+15 seconds after load, exactly once, it sends `install id (random, no machine info) / plugin version / OS /
+arch / Node major / DSH major` — no chats, files, paths or accounts — to a repository event on
+`api.github.com`, purely to know how many installs there are. To opt out: right-click the whale →
+"Add-on · Settings…" → Advanced → turn off "Anonymous install ping"; then not even that one request is sent.
 
 ## FAQ
 
@@ -142,13 +174,17 @@ off; set it back to `'1'` to restore it.
 ## Development & testing
 
 ```bash
-npm test                 # = node test/host.mjs && node test/satiety.mjs && node test/layers.mjs
-node test/host.mjs       # 31 checks: injection idempotency, event folding, token billing, failure detection, parallel tools, FIFO fallback, static asset resolution
-node test/satiety.mjs    # 31 checks: decay rate, feeding, tiers, context, no consecutive repeats, token conversion, dialogue file consistency
-node test/layers.mjs     # 45 checks: stacking layers, skin/fullscreen compatibility, desktop injection row, mirrored-text correction
+npm test                 # runs all 7 below
+node test/host.mjs       # 33 checks: injection idempotency, event folding, token billing, static assets (incl. new modules)
+node test/satiety.mjs    # 31 checks: decay rate, feeding, tiers, context, token conversion
+node test/layers.mjs     # 45 checks: stacking layers, skin/fullscreen compatibility, mirrored text
+node test/settings.mjs   # 28 checks: feature list, normalisation (booleans only), dependencies, atomic write
+node test/settings-route.mjs # 12 checks: /settings.json GET/POST/400/413/405, no-store
+node test/ui.mjs         # 11 checks: settings window + menu row against a fake DOM
+node test/telemetry.mjs  # 24 checks: install-ping payload and switch
 ```
 
-**107 assertions**, no network, no DSH startup, no touching your real `~/.dsh`. CI runs on push / PR — see
+**184 assertions**, no network, no DSH startup, no touching your real `~/.dsh`. CI runs on push / PR — see
 [`.github/workflows/test.yml`](.github/workflows/test.yml).
 
 - Node ≥ 20 (development and testing only; not needed to install the plugin)

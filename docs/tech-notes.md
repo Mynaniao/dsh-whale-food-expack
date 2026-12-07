@@ -112,6 +112,7 @@
 | `dshwv-rice-empty` | 是否留着空碗（刷新不会变回满碗）|
 | `dshwp-cal` | Ctrl+Alt+M 保存的几何 |
 | `dshwp-mouth` | 只覆盖嘴位置的简写 |
+| `dshwp-win` | 设置窗口拖到的位置 |
 
 > 内部 CSS 前缀 `dshwp-` 与这些键**故意保持原名**：插件改过两次名，改键就会丢用户的存档。
 
@@ -124,8 +125,8 @@
 ## 七、测试
 
 ```bash
-node test/host.mjs      # 25 项：注入幂等、activity 折叠、失败判定、并行工具、FIFO 兜底、多会话、回收
-node test/satiety.mjs   # 24 项：常量、衰减、喂食、档位、选句不重复
+npm test
+# host 33 / satiety 31 / layers 45 / telemetry 24 / settings 28 / settings-route 12 / ui 11
 ```
 
 不联网、不启动 DSH、不碰真实的 `~/.dsh`。CI 见 `.github/workflows/test.yml`。
@@ -145,11 +146,39 @@ node test/satiety.mjs   # 24 项：常量、衰减、喂食、档位、选句不
 
 | 路径 | 作用 |
 |---|---|
-| `lib/index.js` | 宿主半端：注入、路由白名单、activity 折叠 |
+| `lib/index.js` | 宿主半端：注入、路由白名单、activity 折叠、`/settings.json` 路由 |
+| `lib/settings.js` | 设置文件读写（原子写、坏 JSON 回落默认）|
+| `lib/telemetry.js` | 匿名安装统计（延迟 15s、只发一次、失败静默）|
+| `assets/features.mjs` | **功能清单的唯一真源**：11 个开关 + 分组 + 依赖，宿主与前端共用 |
+| `assets/settings-client.mjs` | 前端读写设置（GET/POST + BroadcastChannel 同步）|
+| `assets/window.mjs` | 设置窗口（勾选、依赖置灰、可拖动）|
+| `assets/menu.mjs` | 右键菜单入口 + 兜底齿轮 |
+| `assets/settings.css` | 窗口 / 菜单行 / 齿轮样式（单独文件，见下）|
 | `assets/plus.js` | 前端主体：轮询、动画、拖拽、饱食度 tick |
 | `assets/plus.css` | 几何 / 配色 / 动画 keyframes |
 | `assets/satiety.mjs` | 饱食度纯逻辑（可单测）|
 | `assets/feed-lines.json` / `assets/hunger-lines.json` | 台词池（四档 / 五档）|
 | `assets/rice-full.png` / `rice-empty.png` / `rice-icon.svg` | 米饭贴图（缺失时退回 SVG）|
-| `test/host.mjs` / `test/satiety.mjs` | 断言（25 + 24 项）|
+| `test/*.mjs` | 断言：host 33 / satiety 31 / layers 45 / telemetry 24 / settings 28 / settings-route 12 |
 | `cordis.patch.yml` | 往 profile 里插一行 |
+
+## 十、设置开关为什么是这么设计的
+
+1. **功能清单只有一份**：`assets/features.mjs` 同时被 `lib/settings.js`（宿主，做归一化）和
+   `plus.js` / `window.mjs`（前端，做渲染与门禁）import。分开写两份默认值，早晚会漂移 ——
+   症状是"界面上关掉了但还在跑"或"文件里是关的、界面显示开"。
+2. **设置存在包外的文件**，不进 localStorage：桌面版每次启动换端口，localStorage 按 origin 隔离，
+   一换端口开关全复位。路径 `~/.dsh/dsh-whale-food-expack/settings.json`。
+3. **只认真布尔**：`{"typing": "false"}` 这种字符串一律忽略、回落默认，杜绝"把开关写成字符串后永远关不掉"。
+4. **依赖不改值、只置灰**：`food.hunger` 依赖 `food.satietyDecay`，关掉后者时前者**保留 true 但不生效**，
+   并把那一行置灰提示"需要先打开 X"。改值会让用户重开时莫名其妙丢设置。
+5. **门禁放在事件入口，不放在渲染**：`react()` 里的 token 游标 `tokenCursor` **永远前进**，
+   只是"扣不扣饱食度"受开关控制 —— 否则关掉饱食度一段时间再打开，会把攒下的 token 一次性算成饿死。
+6. **关掉只隐藏、不销毁**：11 个开关量级下，隐藏几个节点的开销可忽略，而重建节点要重挂拖拽/尺寸监听，
+   漏一处就是"关掉再打开碗拖不动了"。
+7. **`settings.css` 单独一个文件**：`plus.css` 里有一段历史遗留的乱码注释（当年编码事故），
+   要合并就得整文件重写，风险大于收益。
+
+> 路由 `/dsh-whale-food-expack/settings.json` 是 `exact` 路由（与 `activity.json` 相同）：
+> 前缀路由只吐静态文件，承载不了 JSON 读写。响应头必须 `no-store`。
+

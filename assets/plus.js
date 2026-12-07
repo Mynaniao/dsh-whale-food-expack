@@ -19,12 +19,27 @@ import {
   decay, feed, isHungry, tierOf, canEat, feedTier, pickFresh, HUNGER_INTERVAL_MS, HUNGER_TOAST_MS,
   tokensToSatiety, formatTokens, TOKENS_PER_PERCENT,
 } from './satiety.mjs';
+import { flagsOf } from './features.mjs';
+import {
+  load as loadSettings, patch as patchSettings, subscribe as subscribeSettings, current as currentSettings,
+} from './settings-client.mjs';
+import { createSettingsWindow } from './window.mjs';
+import { installMenuEntry } from './menu.mjs';
 
 (function () {
   if (window.__dshWhalePlus) return;
   window.__dshWhalePlus = true;
 
   var PREFIX = '/dsh-whale-food-expack';
+  /**
+   * 功能开关（扁平键，如 `food.bowl`）。
+   *
+   * 未加载设置时一律当作"开" —— 插件必须与以前完全一样地先跑起来，
+   * 设置是**叠加**在上面的，绝不能因为读设置有延迟而先少一块功能。
+   */
+  var FLAGS = {};
+  /** @param key - `group.id`；返回该功能是否开启（未知键＝开） */
+  function featureOn(key) { return FLAGS[key] !== false; }
   var RICE_SVG = '';
   /**
    * 喂饭台词，按"吃之前"的饱食度分四种语境：
@@ -121,11 +136,13 @@ import {
     var minutes = (now - satLastTick) / 60000;
     satLastTick = now;
     // 空闲按时间掉（1%/分钟）；干活时**不再**用 ×5 时间倍率 —— 改由 token 驱动（见 react()）
-    if (minutes > 0) satiety = decay(satiety, minutes, false);
+    // 开关「饱食度消耗」关掉后：数值冻结（仍照常显示、仍可被喂饭加回去）
+    if (minutes > 0 && featureOn('food.satietyDecay')) satiety = decay(satiety, minutes, false);
     renderSatiety();
     applyFlip();
     if (now - satLastSave > 10000) saveSatiety();
 
+    if (!featureOn('food.hunger') || !featureOn('food.satietyDecay')) return;   // 关掉就别喊
     if (!isHungry(satiety)) { hungerLastAt = 0; return; }   // 吃饱了 → 下次饿下来立刻喊
     if (hungerLastAt && now - hungerLastAt < HUNGER_INTERVAL_MS) return;  // 30 秒一句
     hungerLastAt = now;
@@ -148,6 +165,9 @@ import {
   var toastText = null; // 吐司里的文字（镜像时只翻这一层）
   var cal = false;      // 调位置模式（Ctrl+Alt+M 切换，拖完自动存）
   var typingOn = false; // 当前是否处于"敲键盘"状态（调位置模式要能临时覆盖）
+  var settingsWin = null;        // 设置窗口控制器（createSettingsWindow 返回）
+  var menuEntry = null;          // 右键菜单那一行（installMenuEntry 返回，可 destroy）
+  var unsubscribeSettings = null; // 多窗口设置同步（BroadcastChannel）
 
   // ---------- 素材 ----------
   fetch(PREFIX + '/rice-icon.svg').then(function (r) { return r.text(); }).then(function (t) {
@@ -291,8 +311,12 @@ import {
       + ' { z-index: 2147483200 !important; }',
   ].join('\n');
 
-  /** 用户自救开关：localStorage['dshwp-compat']==='0' 时完全不注入兼容层。 */
+  /**
+   * 兼容层总开关：设置里的「皮肤 / 全屏兼容层」优先，
+   * 其次是用户自救用的 localStorage['dshwp-compat']==='0'（老办法保留，别让人升级后失去退路）。
+   */
   function compatEnabled() {
+    if (!featureOn('advanced.compat')) return false;
     try { return load('dshwp-compat', '1') !== '0'; } catch (e) { return true; }
   }
 
@@ -313,7 +337,8 @@ import {
 
   /** 把根元素与饭碗同步到正确层级（皮肤出现/消失时各自动一次）。 */
   function syncLayers(force) {
-    var on = !!findSkinLayer();
+    // 关掉兼容层 → 完全退回上游自己的层级（一行都不动），出问题也好排除
+    var on = !!findSkinLayer() && featureOn('advanced.compat');
     var changed = force === true || on !== skinOn;
     skinOn = on;
     if (!changed) return;
@@ -485,6 +510,7 @@ import {
     // 不能再挂 dshwv-food —— dsh-whale-skin-bridge 会在全屏时把 .dshwv-food 单独搬进
     // fullscreen 元素，那样它就会脱离锚点容器、跑偏。
     food.className = 'dshwp-food';
+    food.style.display = featureOn('food.bowl') ? '' : 'none';   // 开关「饭碗与喂饭」
     (corner || root || document.body).appendChild(food);
 
     food.addEventListener('pointerdown', onFoodDown);
@@ -588,8 +614,8 @@ import {
     satiety = feed(satiety);       // 一碗 +5%
     saveSatiety();
     renderSatiety();
-    var msg = pickFeedLine(satietyBefore).replace('N', String(feedCount));
-    showToast(msg, 'done', 2000);
+    var msg = featureOn('food.feedLines') ? pickFeedLine(satietyBefore).replace('N', String(feedCount)) : '';
+    if (msg) showToast(msg, 'done', 2000);
     setTimeout(function () {
       // 吃完必须把嘴收回去，否则它会一直张着（曾经就是这个 bug）
       if (mouth) mouth.classList.remove('dshwp-mouth-open', 'dshwp-mouth-chomp');
@@ -652,11 +678,11 @@ import {
   }
 
   function setTyping(on) {
-    typingOn = !!on;
+    typingOn = !!on && featureOn('reaction.typing');   // 关掉「敲键盘 + 露手」后永不进入敲击态
     var el = img || root;
     if (!el) return;
     el.classList.toggle('dshwp-typing', typingOn);
-    if (hands) hands.classList.toggle('dshwp-hands-on', typingOn || cal);
+    if (hands) hands.classList.toggle('dshwp-hands-on', typingOn || (cal && featureOn('reaction.typing')));
   }
 
   function react(next) {
@@ -670,6 +696,7 @@ import {
 
     // ---------- token 驱动的饱食度消耗（干活时）----------
     // 宿主在 turn/start 时把 tokens 归零 → 增量变负 → 那正是"新一轮开始"，重置游标。
+    // 注意：游标**永远**要跟着走，否则关掉这一项再打开会把整段时间的 token 一次性算成一顿暴食。
     var tok = state.tokens;
     if (tok < tokenCursor) { tokenCursor = 0; turnTokenTotal = 0; turnSatietyLost = 0; }
     if (tok > tokenCursor) {
@@ -677,7 +704,7 @@ import {
       tokenCursor = tok;
       turnTokenTotal += delta;
       var loss = tokensToSatiety(delta);
-      if (loss > 0) {
+      if (loss > 0 && featureOn('food.satietyDecay')) {
         satiety = clamp(satiety - loss);
         turnSatietyLost += loss;
         renderSatiety();
@@ -691,19 +718,21 @@ import {
     workRunning = running;   // 干活时由 token 驱动扣减（空闲才走时间）
     if (running !== prev.running || (fresh && running !== prev.running)) setTyping(running);
 
-    if (fresh && running && !prev.running) showToast('🔧 开工！', 'done', 1600);
+    if (fresh && running && !prev.running && featureOn('reaction.workToast')) showToast('🔧 开工！', 'done', 1600);
     if (fresh && !running && prev.running) {
       oneShot('dshwp-pop', 700);
       // 收工播报：本轮吃了多少 token、掉了多少饱食度（用户 2026-10-15 要求）
-      var spent = formatTokens(turnTokenTotal);
-      var lostPct = turnSatietyLost >= 0.05 ? turnSatietyLost.toFixed(1) : '0';
-      var msg = '✨ 干完啦～ 本轮 ' + spent + ' tokens · 饱食度 -' + lostPct + '%';
-      showToast(msg, 'done', 3200);
+      if (featureOn('reaction.workToast')) {
+        var spent = formatTokens(turnTokenTotal);
+        var lostPct = turnSatietyLost >= 0.05 ? turnSatietyLost.toFixed(1) : '0';
+        var msg = '✨ 干完啦～ 本轮 ' + spent + ' tokens · 饱食度 -' + lostPct + '%';
+        showToast(msg, 'done', 3200);
+      }
       turnTokenTotal = 0;
       turnSatietyLost = 0;
     }
-    if (fresh && state.tool && state.tool !== prev.tool) showToast('🛠 ' + state.tool, '', 1600);
-    if (fresh && !state.toolOk) {
+    if (fresh && state.tool && state.tool !== prev.tool && featureOn('reaction.toolToast')) showToast('🛠 ' + state.tool, '', 1600);
+    if (fresh && !state.toolOk && featureOn('reaction.failShake')) {
       oneShot('dshwp-shake', 900);
       showToast('💥 ' + (state.tool || '工具') + ' 失败了', 'bad', 2200);
     }
@@ -715,6 +744,31 @@ import {
       .then(function (r) { return r.json(); })
       .then(function (j) { try { react(j); } catch (e) { /* 坏数据不能打断轮询 */ } })
       .catch(function () { /* 宿主没起或插件被卸载：静默 */ });
+  }
+
+  // ---------- 功能开关：把设置落到界面上 ----------
+  /**
+   * 应用一份设置（初始加载、用户改开关、别处广播过来都会走这里）。
+   *
+   * 原则：**只做"显示/隐藏 + 停行为"，不销毁 DOM**。
+   * 理由：DOM 一旦销毁，重新打开要重建节点、重算层级、重挂拖拽，很容易漏；
+   * 而 11 个开关的量级下，隐藏几个节点的开销可以忽略。
+   *
+   * @param s - normalize 过的设置
+   */
+  function applyFlags(s) {
+    FLAGS = flagsOf(s);
+    if (food) food.style.display = featureOn('food.bowl') ? '' : 'none';
+    if (satBubble) satBubble.style.display = featureOn('food.satietyBubble') ? '' : 'none';
+    if (!featureOn('reaction.typing')) setTyping(false);
+    else setTyping(typingOn);              // 重新打开时按当前"在不在干活"恢复
+    renderSatiety();
+    syncLayers(true);                      // 兼容层可能刚被开关，立刻重算一次层级
+  }
+
+  /** 打开设置窗口（右键菜单那一行、兜底齿轮都走这里）。 */
+  function openSettings() {
+    if (settingsWin) settingsWin.open();
   }
 
   // ---------- 启动 ----------
@@ -735,6 +789,30 @@ import {
     });
     setTyping(false);
     renderSatiety();
+
+    // ---------- 设置窗口 + 右键菜单入口 ----------
+    // 先把界面按"全开"跑起来（默认值），读到设置文件后再覆盖 —— 绝不能让读盘延迟拖慢鲸鱼出现。
+    settingsWin = createSettingsWindow({
+      settings: currentSettings(),
+      onChange: function (key, value) {
+        var dot = key.indexOf('.');
+        var group = key.slice(0, dot);
+        var id = key.slice(dot + 1);
+        var partial = {};
+        partial[group] = {};
+        partial[group][id] = value;
+        return patchSettings(partial).then(function (s) { applyFlags(s); return s; });
+      },
+      onAction: function (id) { if (id === 'calibrate') toggleCal(); },
+    });
+    menuEntry = installMenuEntry({ onOpen: openSettings });
+    loadSettings().then(function (s) { applyFlags(s); if (settingsWin) settingsWin.update(s); })
+      .catch(function () { /* 读不到设置就用默认值，插件照常工作 */ });
+    unsubscribeSettings = subscribeSettings(function (s) {
+      if (settingsWin) settingsWin.update(s);
+      applyFlags(s);
+    });
+
     poll();
     setInterval(poll, 1200);
     setInterval(tickSatiety, 1000);
