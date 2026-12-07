@@ -2,9 +2,9 @@
 
 [English](README-En.md) | [中文](README.md)
 
-> 🍚 An add-on for DSH's **Little Whale balance widget** — feed it white rice, watch it type when the agent works, and see which tool is running
+> 🍚 An add-on for DSH's **Little Whale balance widget** — feed it white rice, watch it type when the agent works, and see which tool is running. **Every feature can be switched off individually from the right-click menu.**
 >
-> **Does not modify the upstream widget** · Runs entirely on your machine · **Sends nothing to any server** · Unofficial project
+> **Does not modify the upstream widget** · Runs entirely on your machine · The only outbound request is an opt-out anonymous install ping · Unofficial project
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![npm](https://img.shields.io/npm/v/dsh-whale-food-expack.svg)](https://www.npmjs.com/package/dsh-whale-food-expack)
@@ -16,7 +16,7 @@
 [![dsh.so install · dsh 0.2.1-rc.2](https://cdn.dsh.so/badge/install/dsh-whale-food-expack@0.2.1-rc.2.svg)](https://www.dsh.so/artifact/dsh-whale-food-expack/)
 [![dshfind](https://dshfind.com/api/badge/Mynaniao/dsh-whale-food-expack?lang=zh)](https://dshfind.com/zh/plugins/Mynaniao/dsh-whale-food-expack?ref=badge)
 
-Current version **1.8.0** ([npm](https://www.npmjs.com/package/dsh-whale-food-expack)) · Requires the upstream widget `dsh-whale-widget` ≥ 0.3.0
+Current version **1.8.1** ([npm](https://www.npmjs.com/package/dsh-whale-food-expack)) · Requires the upstream widget `dsh-whale-widget` ≥ 0.3.0
 
 ---
 
@@ -73,7 +73,7 @@ They deliberately do not use localStorage: the desktop app picks a new port ever
 This plugin is only an add-on layer; **nothing will show up without the upstream widget**.
 
 ```bash
-# From npm / the plugin marketplace (recommended, v1.8.0 published)
+# From npm / the plugin marketplace (recommended, v1.8.1 published)
 dsh plugin --profile web add dsh-whale-food-expack
 
 # Or straight from GitHub

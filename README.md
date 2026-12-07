@@ -2,9 +2,9 @@
 
 [English](README-En.md) | [中文](README.md)
 
-> 🍚 给 DSH 的**小鲸鱼记账挂件**加上「喂白米饭 + 干活敲键盘 + 工具显示」的附加包
+> 🍚 给 DSH 的**小鲸鱼记账挂件**加上「喂白米饭 + 干活敲键盘 + 工具显示」的附加包，**每个功能都能在右键菜单里单独开关**
 >
-> **不修改本体插件** · 纯本机运行 · **不向任何服务器发送数据** · 非官方项目
+> **不修改本体插件** · 纯本机运行 · 唯一对外请求是可关闭的匿名安装统计 · 非官方项目
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![npm](https://img.shields.io/npm/v/dsh-whale-food-expack.svg)](https://www.npmjs.com/package/dsh-whale-food-expack)
@@ -16,7 +16,7 @@
 [![dsh.so install · dsh 0.2.1-rc.2](https://cdn.dsh.so/badge/install/dsh-whale-food-expack@0.2.1-rc.2.svg)](https://www.dsh.so/artifact/dsh-whale-food-expack/)
 [![dshfind](https://dshfind.com/api/badge/Mynaniao/dsh-whale-food-expack?lang=zh)](https://dshfind.com/zh/plugins/Mynaniao/dsh-whale-food-expack?ref=badge)
 
-当前版本 **1.8.0**（[npm](https://www.npmjs.com/package/dsh-whale-food-expack)）· 依赖本体 `dsh-whale-widget` ≥ 0.3.0
+当前版本 **1.8.1**（[npm](https://www.npmjs.com/package/dsh-whale-food-expack)）· 依赖本体 `dsh-whale-widget` ≥ 0.3.0
 
 ---
 
@@ -73,7 +73,7 @@
 本插件只是它的附加层，**没有本体不会显示任何东西**。
 
 ```bash
-# 从 npm / 插件市场安装（推荐，已发布 v1.8.0）
+# 从 npm / 插件市场安装（推荐，已发布 v1.8.1）
 dsh plugin --profile web add dsh-whale-food-expack
 
 # 或者直接从 GitHub 安装
