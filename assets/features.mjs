@@ -14,7 +14,7 @@
  */
 
 /** 设置文件的结构版本。改结构就 +1，旧文件会自动补默认值（不做破坏性迁移）。 */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /**
  * 功能分组（窗口里的分区顺序）。
@@ -23,7 +23,6 @@ export const SCHEMA_VERSION = 2;
 export const GROUPS = [
   { id: 'reaction', label: '反应', hint: '干活时的动作与提示' },
   { id: 'food', label: '喂饭', hint: '饭碗、饱食度与饿话' },
-  { id: 'advanced', label: '高级', hint: '出问题时才需要动' },
 ];
 
 /**
@@ -82,17 +81,6 @@ export const FEATURES = [
     id: 'hunger', group: 'food', label: '饿了喊话', def: true,
     deps: ['food.satietyDecay'],
     desc: '饱食度低于 50% 时，隔一会儿喊一句饿',
-  },
-
-  // ── 高级 ────────────────────────────────────────────────────────────
-  {
-    id: 'compat', group: 'advanced', label: '皮肤 / 全屏兼容层', def: true,
-    desc: '让附加层压在 macOS 皮肤之上、全屏时也跟着走',
-    warn: '关掉后若你装了皮肤插件，附加层可能被壁纸盖住',
-  },
-  {
-    id: 'telemetry', group: 'advanced', label: '匿名安装统计', def: true,
-    desc: '每次启动发一次匿名心跳（只有版本号，不含任何会话内容）',
   },
 ];
 

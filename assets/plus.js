@@ -312,11 +312,11 @@ import { installMenuEntry } from './menu.mjs';
   ].join('\n');
 
   /**
-   * 兼容层总开关：设置里的「皮肤 / 全屏兼容层」优先，
-   * 其次是用户自救用的 localStorage['dshwp-compat']==='0'（老办法保留，别让人升级后失去退路）。
+   * 兼容层默认生效（它只在检测到界面皮肤时才真正做事）。
+   * 只留一个用户自救开关：localStorage['dshwp-compat']==='0'。
+   * 1.8.3 起去掉了设置里的「皮肤 / 全屏兼容层」总开关 —— 装了皮肤才有用，没必要让人操心。
    */
   function compatEnabled() {
-    if (!featureOn('advanced.compat')) return false;
     try { return load('dshwp-compat', '1') !== '0'; } catch (e) { return true; }
   }
 
@@ -337,8 +337,8 @@ import { installMenuEntry } from './menu.mjs';
 
   /** 把根元素与饭碗同步到正确层级（皮肤出现/消失时各自动一次）。 */
   function syncLayers(force) {
-    // 关掉兼容层 → 完全退回上游自己的层级（一行都不动），出问题也好排除
-    var on = !!findSkinLayer() && featureOn('advanced.compat');
+    // 没有皮肤 → 完全退回上游自己的层级（一行都不动），出问题也好排除
+    var on = !!findSkinLayer();
     var changed = force === true || on !== skinOn;
     skinOn = on;
     if (!changed) return;

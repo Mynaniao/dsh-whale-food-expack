@@ -4,7 +4,7 @@
 
 > 🍚 An add-on for DSH's **Little Whale balance widget** — feed it white rice, watch it type when the agent works, and see which tool is running. **Every feature can be switched off individually from the right-click menu.**
 >
-> **Does not modify the upstream widget** · Runs entirely on your machine · The only outbound request is an opt-out anonymous install ping · Unofficial project
+> **Does not modify the upstream widget** · Runs entirely on your machine · **No network, no telemetry** · Unofficial project
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![npm](https://img.shields.io/npm/v/dsh-whale-food-expack.svg)](https://www.npmjs.com/package/dsh-whale-food-expack)
@@ -16,7 +16,7 @@
 [![dsh.so install · dsh 0.2.1-rc.2](https://cdn.dsh.so/badge/install/dsh-whale-food-expack@0.2.1-rc.2.svg)](https://www.dsh.so/artifact/dsh-whale-food-expack/)
 [![dshfind](https://dshfind.com/api/badge/Mynaniao/dsh-whale-food-expack?lang=zh)](https://dshfind.com/zh/plugins/Mynaniao/dsh-whale-food-expack?ref=badge)
 
-Current version **1.8.2** ([npm](https://www.npmjs.com/package/dsh-whale-food-expack)) · Requires the upstream widget `dsh-whale-widget` ≥ 0.3.0
+Current version **1.8.3** ([npm](https://www.npmjs.com/package/dsh-whale-food-expack)) · Requires the upstream widget `dsh-whale-widget` ≥ 0.3.0
 
 ---
 
@@ -57,8 +57,7 @@ Feeding rice, typing, and tool calls — all at once:
 | | Satiety bubble | The percentage bubble in the corner is hidden |
 | | Satiety drain while working | Working no longer costs satiety per token (idle drain stays) |
 | | Hunger lines | No "I'm hungry" below 50% (**requires** the working-drain switch) |
-| **Advanced** | Skin compatibility | Stops taking over z-index/fullscreen for the macOS skin (only needed if that skin is installed) |
-| | Anonymous install ping | Not even the heartbeat is sent |
+
 
 Dependencies are enforced: **feeding lines need the bowl**, **hunger lines need the working-drain switch**. A blocked row is greyed out and says "turn on «X» first".
 
@@ -73,7 +72,7 @@ They deliberately do not use localStorage: the desktop app picks a new port ever
 This plugin is only an add-on layer; **nothing will show up without the upstream widget**.
 
 ```bash
-# From npm / the plugin marketplace (recommended, v1.8.2 published)
+# From npm / the plugin marketplace (recommended, v1.8.3 published)
 dsh plugin --profile web add dsh-whale-food-expack
 
 # Or straight from GitHub
@@ -125,11 +124,9 @@ dsh plugin --profile web remove dsh-whale-food-expack
 > was working while offline, so it takes the conservative value). To skip that, remove the `decay` call
 > inside `loadSatiety()` in `assets/plus.js`.
 
-**The one outbound request: an anonymous install ping (on by default, one switch to turn off).**
-15 seconds after load, exactly once, it sends `install id (random, no machine info) / plugin version / OS /
-arch / Node major / DSH major` — no chats, files, paths or accounts — to a repository event on
-`api.github.com`, purely to know how many installs there are. To opt out: right-click the whale →
-"Add-on · Settings…" → Advanced → turn off "Anonymous install ping"; then not even that one request is sent.
+**No network at all.** The plugin makes no outbound requests: no install counter, no heartbeat, no file reads.
+The host half only subscribes to agent status events and serves `assets/` plus `/settings.json` on the local
+webServer.
 
 ## FAQ
 
@@ -174,17 +171,16 @@ off; set it back to `'1'` to restore it.
 ## Development & testing
 
 ```bash
-npm test                 # runs all 7 below
+npm test                 # runs all 6 below
 node test/host.mjs       # 33 checks: injection idempotency, event folding, token billing, static assets (incl. new modules)
 node test/satiety.mjs    # 31 checks: decay rate, feeding, tiers, context, token conversion
 node test/layers.mjs     # 45 checks: stacking layers, skin/fullscreen compatibility, mirrored text
 node test/settings.mjs   # 28 checks: feature list, normalisation (booleans only), dependencies, atomic write
 node test/settings-route.mjs # 12 checks: /settings.json GET/POST/400/413/405, no-store
 node test/ui.mjs         # 11 checks: settings window + menu row against a fake DOM
-node test/telemetry.mjs  # 24 checks: install-ping payload and switch
 ```
 
-**184 assertions**, no network, no DSH startup, no touching your real `~/.dsh`. CI runs on push / PR — see
+**160 assertions**, no network, no DSH startup, no touching your real `~/.dsh`. CI runs on push / PR — see
 [`.github/workflows/test.yml`](.github/workflows/test.yml).
 
 - Node ≥ 20 (development and testing only; not needed to install the plugin)

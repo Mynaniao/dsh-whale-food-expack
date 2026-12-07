@@ -126,7 +126,7 @@
 
 ```bash
 npm test
-# host 33 / satiety 31 / layers 45 / telemetry 24 / settings 28 / settings-route 12 / ui 11
+# host 33 / satiety 31 / layers 45 / settings 28 / settings-route 12 / ui 11 = 160 条
 ```
 
 不联网、不启动 DSH、不碰真实的 `~/.dsh`。CI 见 `.github/workflows/test.yml`。
@@ -148,8 +148,7 @@ npm test
 |---|---|
 | `lib/index.js` | 宿主半端：注入、路由白名单、activity 折叠、`/settings.json` 路由 |
 | `lib/settings.js` | 设置文件读写（原子写、坏 JSON 回落默认）|
-| `lib/telemetry.js` | 匿名安装统计（延迟 15s、只发一次、失败静默）|
-| `assets/features.mjs` | **功能清单的唯一真源**：11 个开关 + 分组 + 依赖，宿主与前端共用 |
+| `assets/features.mjs` | **功能清单的唯一真源**：9 个开关 + 分组 + 依赖，宿主与前端共用 |
 | `assets/settings-client.mjs` | 前端读写设置（GET/POST + BroadcastChannel 同步）|
 | `assets/window.mjs` | 设置窗口（勾选、依赖置灰、可拖动）|
 | `assets/menu.mjs` | 右键菜单入口 + 兜底齿轮 |
@@ -159,7 +158,7 @@ npm test
 | `assets/satiety.mjs` | 饱食度纯逻辑（可单测）|
 | `assets/feed-lines.json` / `assets/hunger-lines.json` | 台词池（四档 / 五档）|
 | `assets/rice-full.png` / `rice-empty.png` / `rice-icon.svg` | 米饭贴图（缺失时退回 SVG）|
-| `test/*.mjs` | 断言：host 33 / satiety 31 / layers 45 / telemetry 24 / settings 28 / settings-route 12 |
+| `test/*.mjs` | 断言：host 33 / satiety 31 / layers 45 / settings 28 / settings-route 12 / ui 11 |
 | `cordis.patch.yml` | 往 profile 里插一行 |
 
 ## 十、设置开关为什么是这么设计的

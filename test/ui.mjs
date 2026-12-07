@@ -144,14 +144,14 @@ await check('未打开时窗口没进 DOM', () => {
   assert.equal(win.isOpen(), false);
 });
 
-await check('open() 后窗口出现，且 11 个开关全部渲染', () => {
+await check('open() 后窗口出现，且 9 个开关全部渲染', () => {
   win.open();
   const w = body.querySelector('.dshwp-win');
   assert.ok(w, '窗口应在 body 里');
   assert.equal(w.style.display, 'block');
   assert.equal(body.querySelectorAll('.dshwp-win-row').length, FEATURE_KEYS.length, '行数必须等于开关数');
   assert.equal(body.querySelectorAll('.dshwp-win-check').length, FEATURE_KEYS.length);
-  assert.equal(body.querySelectorAll('.dshwp-win-group').length, 3, '三组：反应 / 喂饭 / 高级');
+  assert.equal(body.querySelectorAll('.dshwp-win-group').length, 2, '两组：反应 / 喂饭');
   const ver = body.querySelector('.dshwp-win-ver');
   assert.equal(ver.textContent, 'v1.8.0');
   assert.equal(win.isOpen(), true);

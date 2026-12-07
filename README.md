@@ -4,7 +4,7 @@
 
 > 🍚 给 DSH 的**小鲸鱼记账挂件**加上「喂白米饭 + 干活敲键盘 + 工具显示」的附加包，**每个功能都能在右键菜单里单独开关**
 >
-> **不修改本体插件** · 纯本机运行 · 唯一对外请求是可关闭的匿名安装统计 · 非官方项目
+> **不修改本体插件** · 纯本机运行 · **零联网、零上报** · 非官方项目
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![npm](https://img.shields.io/npm/v/dsh-whale-food-expack.svg)](https://www.npmjs.com/package/dsh-whale-food-expack)
@@ -16,7 +16,7 @@
 [![dsh.so install · dsh 0.2.1-rc.2](https://cdn.dsh.so/badge/install/dsh-whale-food-expack@0.2.1-rc.2.svg)](https://www.dsh.so/artifact/dsh-whale-food-expack/)
 [![dshfind](https://dshfind.com/api/badge/Mynaniao/dsh-whale-food-expack?lang=zh)](https://dshfind.com/zh/plugins/Mynaniao/dsh-whale-food-expack?ref=badge)
 
-当前版本 **1.8.2**（[npm](https://www.npmjs.com/package/dsh-whale-food-expack)）· 依赖本体 `dsh-whale-widget` ≥ 0.3.0
+当前版本 **1.8.3**（[npm](https://www.npmjs.com/package/dsh-whale-food-expack)）· 依赖本体 `dsh-whale-widget` ≥ 0.3.0
 
 ---
 
@@ -57,8 +57,8 @@
 | | 饱食度气泡 | 右上角那个百分比气泡隐藏 |
 | | 干活掉饱食度 | 干活不再按 token 扣饱食度（仍按空闲速率掉） |
 | | 饿了喊话 | 低于 50% 不再主动喊饿（**依赖「干活掉饱食度」**） |
-| **高级** | 皮肤兼容层 | 关掉后不再接管 macOS 皮肤/fullscreen 的层级（**只有同时装了皮肤插件才需要它**） |
-| | 匿名安装统计 | 连心跳也不发（只统计"装了多少次"，一个字节的个人信息都没有） |
+
+> 皮肤 / 全屏的层级兼容是**内置、默认生效**的，没有开关 —— 它只在检测到你装了界面皮肤（如 `dsh-macos-skin`）时才真正动手；万一要临时排除，控制台执行 `localStorage['dshwp-compat']='0'` 再刷新。
 
 依赖关系是硬的：**「喂饭台词」要先开「饭碗」，「饿了喊话」要先开「干活掉饱食度」** —— 关着的那一行会置灰，并写明"需要先打开「X」"。
 
@@ -73,7 +73,7 @@
 本插件只是它的附加层，**没有本体不会显示任何东西**。
 
 ```bash
-# 从 npm / 插件市场安装（推荐，已发布 v1.8.2）
+# 从 npm / 插件市场安装（推荐，已发布 v1.8.3）
 dsh plugin --profile web add dsh-whale-food-expack
 
 # 或者直接从 GitHub 安装
@@ -123,10 +123,8 @@ dsh plugin --profile web remove dsh-whale-food-expack
 > 页面关着的时间按**空闲速率**补算（离线时无法知道 agent 在不在干活，取保守值）。
 > 想改成"离线不扣"，删掉 `assets/plus.js` 里 `loadSatiety()` 中的那次 `decay` 调用即可。
 
-**唯一的对外请求：匿名安装统计（默认开，可一键关掉）。** 装好后延迟 15 秒、只发一次，内容只有
-`安装 ID（随机生成，不含机器信息）/ 插件版本 / 操作系统 / CPU 架构 / Node 大版本 / DSH 大版本`，
-不包含任何对话、文件、路径、账号。发往 `api.github.com` 上一个仓库事件（`event_type=plugin-telemetry`），
-**只为知道"有多少人装过"**。不想要：右键鲸鱼 → 附加包 · 设置… → 高级 → 关掉「匿名安装统计」，之后连这次请求都不会发。
+**不联网、不上报任何东西。** 本插件没有任何对外请求：不统计安装量、不发心跳、不读你的文件。
+宿主半端只做两件事 —— 订阅 agent 的状态事件、通过本机 webServer 暴露 `assets/` 与 `/settings.json`。
 
 ## 常见问题
 
@@ -155,22 +153,21 @@ dsh plugin --profile web remove dsh-whale-food-expack
 
 层号约定：壁纸 `2147483000` < 鲸鱼 `2147483100` < 饭碗 `2147483105` < 右键菜单 `2147483110` < 应用层 `2147483200` < 皮肤自己的弹窗 `2147483300+`。
 
-排查冲突时可以在控制台执行 `localStorage['dshwp-compat']='0'` 再刷新，关闭这一层兼容；改回 `'1'` 恢复。
+排查冲突时可以在控制台执行 `localStorage['dshwp-compat']='0'` 再刷新，临时关掉这一层兼容；改回 `'1'` 恢复。（1.8.3 起这个兼容层**没有设置开关**，默认内置生效。）
 
 ## 开发与测试
 
 ```bash
-npm test                 # 一次跑完下面 7 个
+npm test                 # 一次跑完下面 6 个
 node test/host.mjs       # 33 项：注入幂等、事件折叠、token 计费口径、失败判定、静态资源解析（含新模块是否可取到）
 node test/satiety.mjs    # 31 项：下降速率、喂食、档位、语境、相邻不重复、token 换算
 node test/layers.mjs     # 45 项：层级、皮肤/全屏兼容、桌面端注入行、镜像文字翻正
 node test/settings.mjs   # 28 项：功能清单、归一化（只认真布尔）、依赖、原子写
 node test/settings-route.mjs # 12 项：/settings.json 的 GET/POST/400/413/405、no-store
 node test/ui.mjs         # 11 项：假 DOM 跑设置窗口与右键菜单（依赖置灰、失败提示、兜底齿轮）
-node test/telemetry.mjs  # 24 项：匿名统计的载荷与开关
 ```
 
-**184 条断言**，不联网、不启动 DSH、不碰真实 `~/.dsh`。CI 见 [`.github/workflows/test.yml`](.github/workflows/test.yml)（push / PR 自动跑）。
+**160 条断言**，不联网、不启动 DSH、不碰真实 `~/.dsh`。CI 见 [`.github/workflows/test.yml`](.github/workflows/test.yml)（push / PR 自动跑）。
 
 - Node ≥ 20（仅开发与测试需要；装插件本身不需要）
 - 结构：宿主 `lib/index.js`（折叠 agent 活动成 `/dsh-whale-food-expack/activity.json`，并白名单式暴露 `assets/`）；

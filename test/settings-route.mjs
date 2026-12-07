@@ -64,7 +64,7 @@ await check('响应头：必须 no-store（否则改完开关刷新还是旧的�
 await check('HEAD 也走读路径（不读 body，但状态码要 200）', async () => {
   const r = await call('HEAD');
   assert.equal(r.status, 200);
-  assert.equal(JSON.parse(r.body).v, 2);
+  assert.equal(JSON.parse(r.body).v, 3);
 });
 
 // ---------- 写 ----------

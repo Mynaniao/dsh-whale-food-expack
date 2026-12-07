@@ -26,13 +26,13 @@ const file = join(tmpRoot, 'nested', 'settings.json');
 
 // ---------- 清单本身 ----------
 groups.push('功能清单');
-await check('版本号是 2（结构变了就 +1）', () => assert.equal(SCHEMA_VERSION, 2));
-await check('三个分组：reaction / food / advanced', () => {
-  assert.deepEqual(GROUPS.map((g) => g.id), ['reaction', 'food', 'advanced']);
+await check('版本号是 3（结构变了就 +1）', () => assert.equal(SCHEMA_VERSION, 3));
+await check('两个分组：reaction / food', () => {
+  assert.deepEqual(GROUPS.map((g) => g.id), ['reaction', 'food']);
 });
-await check('11 个开关，id 全局唯一', () => {
-  assert.equal(FEATURES.length, 11);
-  assert.equal(new Set(FEATURE_KEYS).size, 11);
+await check('9 个开关，id 全局唯一', () => {
+  assert.equal(FEATURES.length, 9);
+  assert.equal(new Set(FEATURE_KEYS).size, 9);
 });
 await check('每个开关的 group 都是已知分组', () => {
   for (const f of FEATURES) assert.ok(GROUPS.some((g) => g.id === f.group), `${f.id} 的分组 ${f.group} 不存在`);
@@ -78,10 +78,10 @@ await check('只接受真正的布尔（不做隐式真值判断）', () => {
 });
 await check('缺失的组/键用默认值补齐（老版本文件升级不炸）', () => {
   const s = normalizeSettings({ v: 1, food: { bowl: false } });
-  assert.equal(s.v, 2, '版本被抬到当前版本');
+  assert.equal(s.v, 3, '版本被抬到当前版本');
   assert.equal(s.food.bowl, false);
   assert.equal(s.reaction.typing, true);
-  assert.equal(s.advanced.compat, true);
+  assert.equal('advanced' in s, false, '旧版本留下的 advanced 分组要被丢弃');
 });
 
 // ---------- 依赖 ----------
@@ -111,9 +111,9 @@ await check('关掉依赖不会偷偷改值（重新打开碗应自动恢复）'
 
 // ---------- 扁平表 ----------
 groups.push('扁平表');
-await check('flagsOf 输出 11 个键，与清单一致', () => {
+await check('flagsOf 输出 9 个键，与清单一致', () => {
   const f = flagsOf(defaultSettings());
-  assert.equal(Object.keys(f).length, 11);
+  assert.equal(Object.keys(f).length, 9);
   for (const k of FEATURE_KEYS) assert.equal(f[k], true);
 });
 await check('flagsOf 反映实际值', () => {

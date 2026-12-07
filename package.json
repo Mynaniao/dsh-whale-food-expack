@@ -1,7 +1,7 @@
 {
   "name": "dsh-whale-food-expack",
-  "version": "1.8.2",
-  "description": "大肥鱼附加插件：右键鲸鱼即可逐项开关「敲键盘/工具提示/失败抖动/开工播报」与「饭碗/喂饭/饱食度/饿话」，另含皮肤兼容层。不修改本体，可随上游更新。",
+  "version": "1.8.3",
+  "description": "大肥鱼附加插件：右键鲸鱼即可逐项开关「敲键盘/工具提示/失败抖动/开工播报」与「饭碗/喂饭/饱食度/饿话」，内置皮肤/全屏兼容。不修改本体，可随上游更新。",
   "type": "module",
   "license": "MIT",
   "author": "Mynaniao",
@@ -53,6 +53,6 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node test/host.mjs && node test/satiety.mjs && node test/layers.mjs && node test/telemetry.mjs && node test/settings.mjs && node test/settings-route.mjs && node test/ui.mjs"
+    "test": "node test/host.mjs && node test/satiety.mjs && node test/layers.mjs && node test/settings.mjs && node test/settings-route.mjs && node test/ui.mjs"
   }
 }
