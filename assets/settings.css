@@ -6,6 +6,11 @@
  *
  * 层级取 2147483500+：要压过皮肤层（2147483000）与应用自身 portal 出来的对话框（2147483200），
  * 否则装了皮肤时设置窗口会被壁纸盖住（这正是当年"设置点不开"的原因）。
+ *
+ * 配色：**白底 + 近黑字**。1.8.1 用的是深色半透明卡（rgba(30,34,46,.97)）配浅灰字，
+ * 在浅色壁纸/浅色主题下字几乎看不见（用户 2026-12-07 截图反馈）。
+ * 现在改成不依赖壁纸明暗的实底浅色卡；不再用 backdrop-filter —— 半透明叠层在
+ * 某些合成环境下会把整块卡洗淡，正是"白底浅字"的元凶。
  */
 
 /* ---------- 遮罩：只负责接"点外面关闭"，不做暗化（用户要能一边看鲸鱼一边调） ---------- */
@@ -27,12 +32,11 @@
   max-height: 72vh;
   overflow: hidden;
   border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, .1);
-  background: rgba(30, 34, 46, .97);
-  color: #eef1f7;
+  border: 1px solid rgba(15, 23, 42, .10);
+  background: #ffffff;
+  color: #172033;
   font: 12px/1.5 system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
-  box-shadow: 0 18px 50px rgba(0, 0, 0, .5), 0 2px 8px rgba(0, 0, 0, .35);
-  backdrop-filter: blur(8px);
+  box-shadow: 0 18px 50px rgba(15, 23, 42, .22), 0 2px 8px rgba(15, 23, 42, .12);
 }
 
 .dshwp-win-bar {
@@ -42,7 +46,7 @@
   padding: 10px 10px 8px 12px;
   cursor: move;
   user-select: none;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0));
+  background: linear-gradient(180deg, rgba(15, 23, 42, .035), rgba(15, 23, 42, 0));
 }
 
 .dshwp-win-title {
@@ -54,7 +58,7 @@
 
 .dshwp-win-ver {
   font-size: 11px;
-  opacity: .45;
+  color: #8a94a6;
 }
 
 .dshwp-win-x {
@@ -64,14 +68,15 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: inherit;
+  color: #5b6675;
   font-size: 16px;
   line-height: 20px;
   cursor: pointer;
 }
 
 .dshwp-win-x:hover {
-  background: rgba(255, 255, 255, .12);
+  background: rgba(15, 23, 42, .07);
+  color: #172033;
 }
 
 .dshwp-win-body {
@@ -87,9 +92,9 @@
 
 .dshwp-win-glabel {
   margin: 4px 2px 4px;
+  color: #8a94a6;
   font-size: 11px;
   letter-spacing: .08em;
-  opacity: .5;
 }
 
 /* ---------- 单行开关 ---------- */
@@ -103,7 +108,7 @@
 }
 
 .dshwp-win-row:hover {
-  background: rgba(255, 255, 255, .055);
+  background: rgba(15, 23, 42, .05);
 }
 
 .dshwp-win-check {
@@ -111,7 +116,7 @@
   width: 14px;
   height: 14px;
   margin: 3px 0 0;
-  accent-color: #ffb547;
+  accent-color: #e08a1e;
   cursor: pointer;
 }
 
@@ -121,19 +126,20 @@
 
 .dshwp-win-name {
   display: block;
+  color: #172033;
   font-size: 12.5px;
 }
 
 .dshwp-win-desc {
   display: block;
+  color: #5b6675;
   font-size: 11px;
   line-height: 1.45;
-  opacity: .58;
 }
 
 /* 关掉的项：名字变淡（描述反而是"打开会得到什么"，所以不淡） */
 .dshwp-win-row-off .dshwp-win-name {
-  opacity: .62;
+  color: #8a94a6;
 }
 
 /* 依赖不满足：整行更淡 + 禁用的光标 */
@@ -148,30 +154,30 @@
   width: 100%;
   margin: 8px 0 2px;
   padding: 7px 10px;
-  border: 1px dashed rgba(255, 255, 255, .22);
+  border: 1px dashed rgba(15, 23, 42, .20);
   border-radius: 8px;
   background: transparent;
-  color: inherit;
+  color: #3b4657;
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 
 .dshwp-win-action:hover {
-  border-color: rgba(255, 181, 71, .6);
-  color: #ffcf87;
+  border-color: #d97706;
+  color: #b45309;
 }
 
 /* ---------- 底部状态行 ---------- */
 .dshwp-win-foot {
   min-height: 18px;
   padding: 4px 12px 10px;
+  color: #8a94a6;
   font-size: 11px;
-  opacity: .75;
 }
 
 .dshwp-win-err {
-  color: #ff9d9d;
+  color: #c0392b;
 }
 
 /* ---------- 右键菜单里那一行 ---------- */
@@ -219,16 +225,16 @@
   width: 32px;
   height: 32px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, .16);
+  border: 1px solid rgba(15, 23, 42, .12);
   border-radius: 50%;
-  background: rgba(30, 34, 46, .92);
-  color: #eef1f7;
+  background: #ffffff;
+  color: #172033;
   font-size: 15px;
   line-height: 1;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .38);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, .22);
 }
 
 .dshwp-gear:hover {
-  background: rgba(48, 54, 70, .96);
+  background: #f4f6fa;
 }
